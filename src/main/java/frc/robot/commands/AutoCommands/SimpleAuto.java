@@ -35,7 +35,9 @@ public class SimpleAuto extends Command {
   // Called every time the scheduler runs while the command is scheduled.
   @Override
   public void execute() {
+    
     chassisSpeeds = new ChassisSpeeds(x, y, theta);
+
     discreteSpeeds = ChassisSpeeds.discretize(chassisSpeeds, 0.02);
     moduleStates = DriveConstants.kDriveKinematics.toSwerveModuleStates(discreteSpeeds);
 
@@ -54,4 +56,5 @@ public class SimpleAuto extends Command {
   // Returns true when the command should end.
   @Override
   public boolean isFinished() { return false; }
+
 }
