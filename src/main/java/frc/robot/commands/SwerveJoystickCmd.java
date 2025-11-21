@@ -73,12 +73,12 @@ public class SwerveJoystickCmd extends Command {
 
         // System.out.println("TARGET ROTATION: " + (pose.getRotation().getQuaternion().getY())*180/Math.PI); //rotation calc
 
-        boolean lefttTriggerPressed = false;
+        boolean leftTriggerPressed = false;
         if (driverJoystick.getRawAxis(Constants.OIConstants.XBX_L_TRIG) > 0.1) {
-            lefttTriggerPressed = true;
+            leftTriggerPressed = true;
         }
         
-        if (lefttTriggerPressed) {
+        if (leftTriggerPressed) {
             if (LimelightHelpers.getCurrentPipelineIndex("limelight") == 0) {
                 LimelightHelpers.setPipelineIndex("limelight", 1);
             }
@@ -96,8 +96,20 @@ public class SwerveJoystickCmd extends Command {
         //test for current drive angle
 
         boolean rightTriggerPressed = false;
+        boolean angleButtonPressed = false;
         if (driverJoystick.getRawAxis(Constants.OIConstants.XBX_R_TRIG) > 0.1) {
             rightTriggerPressed = true;
+        }
+
+        if ((driverJoystick.getPOV() == Constants.OIConstants.LEFT_POV) ||
+        (driverJoystick.getPOV() == Constants.OIConstants.RIGHT_POV) ||
+        (driverJoystick.getPOV() == Constants.OIConstants.UP_POV) || 
+        (driverJoystick.getPOV() == Constants.OIConstants.DOWN_POV) ||
+        (driverJoystick.getPOV() == Constants.OIConstants.XBX_A) ||
+        (driverJoystick.getPOV() == Constants.OIConstants.XBX_B) ||
+        (driverJoystick.getPOV() == Constants.OIConstants.XBX_X) ||
+        (driverJoystick.getPOV() == Constants.OIConstants.XBX_Y)) {
+            angleButtonPressed = true;
         }
 
         //IF USING LIMELIGHT/IF LIMELIGHT IS PLUGGED IN AND WORKING
@@ -258,6 +270,17 @@ public class SwerveJoystickCmd extends Command {
             //GO TO POSITION 1 CORRECT ANGLE
             if (driverJoystick.getPOV() == Constants.OIConstants.LEFT_POV) { // the button at the top button to face the wall
                 turningSpeed = swerveSubsystem.getTurningSpeed(Constants.OIConstants.POSITION_1_ANGLE);
+                
+                ySpeed = swerveSubsystem.getYSpeed(tx, 0);
+            
+                //add more sophisticated vertical movement
+                if (ta < 0.2) {
+                    xSpeed = 1;
+                }
+                else {
+                    xSpeed = 0.25;
+                }
+                
                 System.out.println(swerveSubsystem.getAngle());
             }
 
@@ -282,6 +305,102 @@ public class SwerveJoystickCmd extends Command {
             //GO TO FACE FORWARD CORRECT ANGLE
             else if (driverJoystick.getRawButton(Constants.OIConstants.XBX_Y)) { // the button at the top button to face the wall
                 turningSpeed = swerveSubsystem.getTurningSpeed(Constants.OIConstants.FACE_FORWARD_ANGLE);
+                
+                ySpeed = swerveSubsystem.getYSpeed(tx, 0);
+            
+                //add more sophisticated vertical movement
+                if (ta < 0.2) {
+                    xSpeed = 1;
+                }
+                else {
+                    xSpeed = 0.25;
+                }
+                
+                System.out.println(swerveSubsystem.getAngle());
+            } 
+            //GO TO FACE BACKWARD CORRECT ANGLE
+            else if (driverJoystick.getRawButton(Constants.OIConstants.XBX_A)) { // the button at the top, or 'y', button to face the wall
+                turningSpeed = swerveSubsystem.getTurningSpeed(Constants.OIConstants.FACE_BACKWARDS_ANGLE);
+                
+                ySpeed = swerveSubsystem.getYSpeed(tx, 0);
+            
+                //add more sophisticated vertical movement
+                if (ta < 0.2) {
+                    xSpeed = 1;
+                }
+                else {
+                    xSpeed = 0.25;
+                }
+
+                System.out.println(swerveSubsystem.getAngle());
+            }
+
+            //Adjust left
+            else if (driverJoystick.getRawButton(Constants.OIConstants.ADJUST_LEFT)) {
+                if (!LimelightHelpers.getTV("limelight"))  {
+                    xSpeed = -0.2; //move back until April tag is detected
+                }
+                else { //if april tag is detected
+                    //DEFINETLY add more sophisticated vertical movement
+                    //move faster if further away
+                    if (ta < 0.2) {
+                        xSpeed = 1;
+                    }
+                    //move slower if closer
+                    else {
+                        xSpeed = 0.25;
+                    }
+                    //need to add a feture where it doesn't move anymore if reached the right ta (or maybe ty) value
+                    ySpeed = swerveSubsystem.getYSpeed(tx, 7); //adjust -7 value if needed, including sign and magnitude
+                }
+            }
+            //Adjust right
+            else if (driverJoystick.getRawButton(Constants.OIConstants.ADJUST_RIGHT)) {
+                if (!LimelightHelpers.getTV("limelight"))  {
+                    xSpeed = -0.2; //move back until April tag is detected
+                }
+                else { //if april tag is detected
+                    //DEFINETLY add more sophisticated vertical movement
+                    //move faster if further away
+                    if (ta < 0.2) {
+                        xSpeed = 1;
+                    }
+                    //move slower if closer
+                    else {
+                        xSpeed = 0.25;
+                    }
+                    //need to add a feture where it doesn't move anymore if reached the right ta (or maybe ty) value
+                    ySpeed = swerveSubsystem.getYSpeed(tx, -7); //adjust 7 value if needed, including sign and magnitude
+                }
+            }
+
+            chassisSpeeds = new ChassisSpeeds(xSpeed, ySpeed, turningSpeed);
+            discreteSpeeds = ChassisSpeeds.discretize(chassisSpeeds, 0.02);
+        }
+        
+        //For FLOOR ALGAE april tag horizontal alignment
+        else if (LimelightHelpers.getCurrentPipelineIndex("limelight") == 1 && 
+            (rightTriggerPressed || angleButtonPressed)) {
+            
+            tx = LimelightHelpers.getTX("limelight");
+            double ta = LimelightHelpers.getTA("limelight");
+            
+            //System.out.println(tx);
+            //MOVE ROBOT LEFT AND RIGHT IF ALGAE IS NOT IN THE CENTER OF LIMELIGHT VIEW
+            // if (tx < -7) {
+            //     ySpeed = 0.5; // -1.0 / limelightTA / 3;
+            // } else if (tx > -7) {
+            //     ySpeed = -0.5; // -1.0 / limelightTA / 3;
+            // }
+            // else {
+            //     ySpeed = 0;
+            // }
+        
+            // xSpeed = 0.5;
+
+            //GO TO FACE FORWARD CORRECT ANGLE
+            if (driverJoystick.getRawButton(Constants.OIConstants.XBX_Y)) { // the button at the top button to face the wall
+                turningSpeed = swerveSubsystem.getTurningSpeed(Constants.OIConstants.FACE_FORWARD_ANGLE);
                 System.out.println(swerveSubsystem.getAngle());
             }
             //GO TO FACE BACKWARD CORRECT ANGLE
@@ -300,6 +419,11 @@ public class SwerveJoystickCmd extends Command {
                 System.out.println(swerveSubsystem.getAngle());
             }
             
+            chassisSpeeds = new ChassisSpeeds(xSpeed, ySpeed, turningSpeed);
+            discreteSpeeds = ChassisSpeeds.discretize(chassisSpeeds, 0.02);
+        }
+        //IF NOT USING LIMELIGHT
+        else { 
             if (fieldOrientedFunction.get()) {
                 chassisSpeeds = ChassisSpeeds.fromFieldRelativeSpeeds(xSpeed, ySpeed, turningSpeed, swerveSubsystem.getRotation2d());
                 discreteSpeeds = ChassisSpeeds.discretize(chassisSpeeds, 0.02);

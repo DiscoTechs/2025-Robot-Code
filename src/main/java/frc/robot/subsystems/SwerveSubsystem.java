@@ -114,6 +114,7 @@ public class SwerveSubsystem extends SubsystemBase {
     return (rightTurn < 180);
   }
 
+  //make speedAdjustment slightly more accurate --> closer angles go a bit faster maybe
   public double getTurningSpeed(int target) {
     int t = target;
     int turningDirection;
@@ -144,37 +145,55 @@ public class SwerveSubsystem extends SubsystemBase {
     else if (angleMore < 0.5) {
       speedAdjustment = 0.06;
     }
-
     else if (angleMore < 5) {
       speedAdjustment = 0.3;
     }
-
-    else if (angleMore < 10) {
-      speedAdjustment = 0.5;
-    }
-
-    else if (angleMore < 20) {
-      speedAdjustment = 1;
-    }
-
-    else if (angleMore < 40) {
-      speedAdjustment = 1.5;
-    }
-
-    else if (angleMore < 60) {
-      speedAdjustment = 2;
-    }
-
-    else if (angleMore < 90) {
-      speedAdjustment = 3;
-    }
-
     else {
-      speedAdjustment = 4;
+      speedAdjustment = 7;
     }
 
     turningSpeed = speedAdjustment * turningDirection;
     return turningSpeed;
+  }
+
+  //make the speed value more precise
+  public double getYSpeed(double txValue, double centerValue) {
+    double ySpeed;
+    double tx = txValue;
+    double center = centerValue;
+    //moving left
+    if (tx < (-7 + center)) {
+      ySpeed = 4;
+    }
+    else if (tx < (-3 + center)) {
+        ySpeed = 0.2;
+    }
+    else if (tx < (-1 + center)) {
+        ySpeed = 0.05;
+    }
+    else if (tx < (-0.03 + center)) {
+        ySpeed = 0;
+    }
+
+    //moving right
+    else if (tx > (7 + center)) {
+        ySpeed = -4;
+    }
+    else if (tx > (3 + center)) {
+        ySpeed = -0.2;
+    }
+    else if (tx > (1 + center)) {
+        ySpeed = -0.05;
+    }
+    else if (tx > (0.03 + center)) {
+        ySpeed = 0;
+    }
+
+    else {
+        ySpeed = 0;
+    }
+
+    return ySpeed;
   }
   
 
